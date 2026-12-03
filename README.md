@@ -90,11 +90,16 @@ See [docs/setup.md](docs/setup.md) for full environment setup and troubleshootin
 - [RAG Design](docs/rag-design.md)
 - [Document Ingestion](docs/document-ingestion.md)
 - [Retrieval Evaluation](docs/retrieval-evaluation.md)
+- [Multi-Agent Architecture](docs/multi-agent-architecture.md)
+- [LangGraph Workflow](docs/langgraph-workflow.md)
+- [Agent Responsibilities](docs/agent-responsibilities.md)
+- [Graph Persistence](docs/graph-persistence.md)
+- [Agent Evaluation](docs/agent-evaluation.md)
 - [Setup & Environment Guide](docs/setup.md)
 - [Security & Threat Model](docs/security.md)
 - [Development Log](docs/dev-log.md)
 
 ## Known Limitations (Current Milestone)
 
-- Phases 0–4 are complete (Docker lab, PostgreSQL/pgvector, FastAPI backend, read-only MCP server, Ollama `qwen2.5:3b` tool calling, and `nomic-embed-text` RAG). LangGraph multi-agent orchestration, human-approved remediation, and the Next.js frontend will be built in Phases 5–8.
-- CPU-only inference with `qwen2.5:3b` takes ~30–180s per multi-step investigation.
+- Phases 0–5 are complete (Docker lab, PostgreSQL/pgvector, FastAPI backend, read-only MCP server, Ollama `qwen2.5:3b` + `nomic-embed-text` RAG, and LangGraph multi-agent orchestration with PostgreSQL checkpointing). Human-approved remediation (Phase 6) and the Next.js frontend (Phase 7) are next.
+- CPU-only multi-agent investigations take ~53–206s depending on whether Observability and Knowledge both run.

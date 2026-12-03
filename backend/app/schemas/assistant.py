@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 class InvestigateRequest(BaseModel):
     question: str = Field(..., min_length=3, max_length=2000)
     incident_id: uuid.UUID | None = None
+    thread_id: str | None = Field(default=None, max_length=128)
 
 
 class ToolCallTrace(BaseModel):
@@ -32,6 +33,11 @@ class IncidentAssessment(BaseModel):
 class InvestigateResponse(BaseModel):
     status: Literal["completed", "unavailable", "validation_failed"]
     model: str
+    incident_id: uuid.UUID | None = None
+    thread_id: str | None = None
+    agents_involved: list[str] = Field(default_factory=list)
+    timeline: list[dict[str, Any]] = Field(default_factory=list)
+    final_report: dict[str, Any] | None = None
     assessment: IncidentAssessment | None = None
     tool_calls: list[ToolCallTrace] = Field(default_factory=list)
     error: str | None = None

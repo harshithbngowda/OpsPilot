@@ -22,6 +22,7 @@ class Incident(Base):
     status: Mapped[str] = mapped_column(String(50), nullable=False, default="open")
     severity: Mapped[str] = mapped_column(String(32), nullable=False, default="medium")
     target_service: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    thread_id: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
 
     # Explicit evidence distinction (Rule D / AGENTS.md)
     observations: Mapped[list[dict]] = mapped_column(JSONB, nullable=False, default=list)

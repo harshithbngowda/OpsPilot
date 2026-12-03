@@ -176,14 +176,17 @@ async def test_malformed_model_output_triggers_retry_and_fails_safely():
 
 
 def test_api_returns_503_when_ollama_unavailable():
-    fake_ollama = OllamaClient(model="qwen2.5:3b")
-    fake_ollama.chat = AsyncMock(side_effect=OllamaUnavailableError("Connection refused"))
+    from app.api.v1.assistant import get_orchestrator
+    from app.schemas.assistant import InvestigateResponse
 
-    fake_mcp = AsyncMock()
-    fake_mcp.list_tools.return_value = FAKE_MCP_TOOLS
+    fake_orch = AsyncMock()
+    fake_orch.investigate.return_value = InvestigateResponse(
+        status="unavailable",
+        model="qwen2.5:3b",
+        error="Connection refused",
+    )
 
-    app.dependency_overrides[get_ollama_client] = lambda: fake_ollama
-    app.dependency_overrides[get_mcp_client] = lambda: fake_mcp
+    app.dependency_overrides[get_orchestrator] = lambda: fake_orch
     app.dependency_overrides[get_db] = _override_db
     try:
         client = TestClient(app)

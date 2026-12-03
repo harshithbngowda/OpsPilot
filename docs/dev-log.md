@@ -72,3 +72,19 @@
   - Mocked RAG unit tests (`backend/tests/test_rag_unit.py`): **6 passed**.
   - Live RAG + `nomic-embed-text` + `qwen2.5:3b` integration (`backend/tests/test_rag_integration.py`): **2 passed** (768-d embedding check, 4-runbook ingestion, semantic search evaluation, no-match Istio query returning `0` hits, and end-to-end `qwen2.5:3b` + MCP + `search_runbooks` investigation with citations).
 - **Next Step**: Phase 5 — LangGraph Multi-Agent Orchestrator (Supervisor, Observability, Knowledge, Root Cause Analysis, Remediation, persistent checkpointing).
+
+## Phase 5: LangGraph Multi-Agent Orchestration (Completed & Verified)
+- **Implemented**:
+  - `backend/app/graph/state.py`, `checkpointer.py`, `workflow.py`, `orchestrator.py`: Typed `InvestigationState` with reducers, conditional routing (`route_after_supervisor`, `route_after_observability`), and `AsyncPostgresSaver` persistence with strict `JsonPlusSerializer(pickle_fallback=False)`.
+  - `backend/app/agents/`: `supervisor.py` (classification & routing), `observability.py` (5 read-only MCP tools), `knowledge.py` (`pgvector` + `nomic-embed-text`, similarity threshold `0.65`), `rca.py` (structured evidence correlation), `composer.py` (deterministic final report).
+  - `backend/alembic/versions/0003_incident_thread_id.py`: Added `thread_id` column to `incidents`.
+  - `backend/app/api/v1/assistant.py`: Integrated `MultiAgentOrchestrator` into `POST /api/v1/assistant/investigate` and added `GET /api/v1/assistant/investigations/{incident_id}` and `/state`.
+- **Tests & Live Scenarios**:
+  - Deterministic & PostgreSQL checkpointer suite (`pytest -m "not ollama_live"`): **49 passed** (including `test_langgraph_unit.py` and `test_langgraph_postgres_checkpoint.py`).
+  - Live 5-scenario evaluation (`qwen2.5:3b` + `nomic-embed-text` + MCP + Docker lab):
+    - Scenario A (Healthy): `123.78s` (`supervisor -> observability -> rca -> composer`)
+    - Scenario B (Nginx 502): `206.47s` (`supervisor -> observability -> knowledge -> rca -> composer`, cited `nginx-502-bad-gateway.md`)
+    - Scenario C (DB Stop): `173.94s` (detected `HTTP 503`, cited `django-db-connection-failure.md`)
+    - Scenario D (Doc Only): `55.82s` (`supervisor -> knowledge -> rca -> composer`, skipped Observability)
+    - Scenario E (No Match): `53.36s` (`citations: []`, zero fabricated sources)
+- **Next Step**: Phase 6 — Human-Approved Remediation (approval checkpoint, allow-listed `restart_approved_service`, audit log, post-action verification).

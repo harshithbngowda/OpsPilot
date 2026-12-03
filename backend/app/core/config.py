@@ -43,6 +43,7 @@ class Settings(BaseSettings):
     ollama_timeout_seconds: int = 240
     llm_max_tool_calls: int = 5
     llm_max_structured_retries: int = 2
+    langgraph_max_steps: int = 12
 
     @computed_field
     @property
@@ -50,6 +51,15 @@ class Settings(BaseSettings):
         """Construct the SQLAlchemy PostgreSQL connection URL."""
         return (
             f"postgresql+psycopg2://{self.opspilot_db_user}:{self.opspilot_db_password}"
+            f"@{self.opspilot_db_host}:{self.opspilot_db_port}/{self.opspilot_db_name}"
+        )
+
+    @computed_field
+    @property
+    def checkpoint_database_url(self) -> str:
+        """Construct the psycopg3 PostgreSQL connection URL for LangGraph AsyncPostgresSaver."""
+        return (
+            f"postgresql://{self.opspilot_db_user}:{self.opspilot_db_password}"
             f"@{self.opspilot_db_host}:{self.opspilot_db_port}/{self.opspilot_db_name}"
         )
 

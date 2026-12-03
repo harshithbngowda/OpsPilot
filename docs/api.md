@@ -45,10 +45,12 @@ Error responses:
 - `GET /api/v1/tools/available` — Discover MCP tools dynamically.
 - `GET /api/v1/tools/executions` — List persisted MCP tool audit logs (`tool_name`, `arguments`, `status`, `duration_ms`, `result`, `error_message`).
 
-## Local AI Assistant (Phase 3)
+## Local AI Assistant & Multi-Agent Investigations (Phases 3–5)
 
 - `GET /api/v1/llm/status` — Check Ollama reachability, configured model (`qwen2.5:3b`) availability, and discovered MCP tool count.
-- `POST /api/v1/assistant/investigate` — Submit an infrastructure question (`{"question": "...", "incident_id": null}`) to run a bounded read-only MCP + `search_runbooks` investigation and return a validated `IncidentAssessment` with `citations`. Returns `503` if Ollama or MCP is unavailable.
+- `POST /api/v1/assistant/investigate` — Run a LangGraph multi-agent investigation (`Supervisor -> Observability -> Knowledge -> RCA -> Composer`) persisted in PostgreSQL (`incident_id`, `thread_id`, `agents_involved`, `timeline`, `final_report`, `assessment`, `tool_calls`). Returns `503` if Ollama or MCP is unavailable.
+- `GET /api/v1/assistant/investigations/{incident_id}` — Retrieve persisted incident record and linked `tool_executions`.
+- `GET /api/v1/assistant/investigations/{incident_id}/state` — Retrieve sanitized LangGraph checkpoint state from PostgreSQL (`AsyncPostgresSaver`).
 
 ## Documents & Knowledge Base (Phase 4)
 

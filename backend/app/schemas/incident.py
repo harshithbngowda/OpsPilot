@@ -35,6 +35,7 @@ class IncidentResponse(BaseModel):
     status: str
     severity: str
     target_service: str | None
+    thread_id: str | None = None
     observations: list[dict[str, Any]]
     hypotheses: list[dict[str, Any]]
     confirmed_diagnosis: str | None
