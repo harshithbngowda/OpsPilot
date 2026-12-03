@@ -40,30 +40,48 @@ flowchart LR
 - **Node.js 20+**
 - **Ollama** (for local LLM & embedding inference, zero paid APIs)
 
-## Quick Start (Current Progress: Phase 0 & Phase 1)
+## Quick Start (Current Progress: Phase 0, Phase 1 & Phase 2)
 
 1. Copy `.env.example` to `.env`:
    ```powershell
    Copy-Item .env.example .env
    ```
-2. Start the Phase 1 Infrastructure Lab (Nginx + Django + PostgreSQL):
+2. Start the OpsPilot Control-Plane Database (`PostgreSQL + pgvector`):
+   ```powershell
+   docker compose -p opspilot-control -f docker-compose.yml up -d
+   ```
+3. Run Alembic migrations:
+   ```powershell
+   cd backend
+   ..\.venv\Scripts\alembic.exe upgrade head
+   cd ..
+   ```
+4. Start the Phase 1 Infrastructure Lab (Nginx + Django + PostgreSQL):
    ```powershell
    docker compose -p opspilot-lab -f lab/docker-compose.yml up -d --build
    ```
-3. Verify the lab is healthy:
+5. Start the FastAPI Backend (`127.0.0.1:8000`):
    ```powershell
-   curl.exe -i http://127.0.0.1:8080/health/
+   $env:PYTHONPATH="d:\OpsPilot;d:\OpsPilot\backend"
+   .\.venv\Scripts\uvicorn.exe app.main:app --host 127.0.0.1 --port 8000
+   ```
+6. Verify health & infrastructure inspection:
+   ```powershell
+   curl.exe --noproxy "*" http://127.0.0.1:8000/api/v1/health
+   curl.exe --noproxy "*" http://127.0.0.1:8000/api/v1/infrastructure/services
    ```
 
-See [docs/setup.md](docs/setup.md) for full environment setup, Ollama model installation, and troubleshooting.
+See [docs/setup.md](docs/setup.md) for full environment setup and troubleshooting.
 
 ## Documentation
 
 - [Architecture Overview](docs/architecture.md)
+- [API Documentation](docs/api.md)
+- [MCP Server Design](docs/mcp-design.md)
 - [Setup & Environment Guide](docs/setup.md)
 - [Security & Threat Model](docs/security.md)
 - [Development Log](docs/dev-log.md)
 
 ## Known Limitations (Current Milestone)
 
-- Phase 0 (environment & architecture) and Phase 1 (Docker infrastructure lab) are being built first. Backend, MCP server, Ollama integration, RAG, LangGraph agents, and Frontend will follow in subsequent tested phases.
+- Phases 0–2 are complete (Docker lab, PostgreSQL/pgvector, FastAPI backend, and read-only MCP server). Ollama local AI, RAG ingestion/retrieval, LangGraph multi-agent orchestration, human-approved remediation, and the Next.js frontend will be built in Phases 3–8.

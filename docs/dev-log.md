@@ -28,3 +28,15 @@
   - On this Windows host, `curl.exe --noproxy "*"` (and `httpx` with `trust_env=False`) is required for `127.0.0.1` so any system proxy does not intercept local traffic.
   - `DOCKER_BUILDKIT=0` was used for `django_app` build due to BuildKit TLS certificate chain issue against `auth.docker.io`.
 - **Next Step**: Phase 2 — FastAPI Backend, PostgreSQL/pgvector control-plane DB, and Official Python MCP Server with read-only & allow-listed tools.
+
+## Phase 2: FastAPI Backend, PostgreSQL/pgvector & MCP Server (Completed & Verified)
+- **Git Checkpoint**: Initialized Git and committed Phase 0–1 as `f7f775a` (`"Complete environment setup and Docker infrastructure lab"`).
+- **Implemented**:
+  - `docker-compose.yml`: Dedicated `opspilot_postgres` (`pgvector/pgvector:pg16`) on `127.0.0.1:5432` with persistent volume `opspilot_pgdata`, completely separate from `opspilot-lab`.
+  - `backend/`: Modular FastAPI app (`app/main.py`, `app/core/config.py`, `app/core/database.py`, `app/core/logging.py`), SQLAlchemy models (`incidents`, `tool_executions`, `documents`, `document_chunks`), Alembic migration `0001_initial_schema` enabling `vector`, Pydantic v2 schemas, API v1 endpoints (`/api/v1/health`, `/infrastructure/services/*`, `/incidents/*`, `/tools/*`), and `MCPClientAdapter` (`app/mcp/client.py`).
+  - `mcp_server/`: Official Python MCP SDK server (`server.py`, `security.py`, `config.py`, `tools/docker_tools.py`) over `stdio` exposing 5 read-only tools (`list_project_services`, `get_container_status`, `get_container_logs`, `get_service_health`, `inspect_service_dependencies`) with strict `opspilot-lab` allow-listing, `shell=False` argument arrays, and bounded log tails.
+  - Documentation: Added `docs/api.md` and `docs/mcp-design.md`; updated `README.md` and `docs/dev-log.md`.
+- **Tests & Verification**:
+  - Alembic migration `0001_initial_schema` applied cleanly; `pgvector 0.8.7` verified via `<=>` cosine distance query.
+  - `pytest` (`mcp_server/tests` + `backend/tests`): **30 passed** (security unit tests, mocked API unit tests, real `stdio` MCP discovery & Docker inspection tests, real PostgreSQL/pgvector tests, and real FastAPI -> MCP -> Docker integration tests).
+- **Next Step**: Phase 3 — Ollama Local AI Integration (`qwen2.5:3b` + structured outputs + tool calling).

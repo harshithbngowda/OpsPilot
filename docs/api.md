@@ -1,0 +1,46 @@
+# OpsPilot API Documentation (v1)
+
+Base URL (local development): `http://127.0.0.1:8000/api/v1`
+
+## Health
+
+### `GET /api/v1/health`
+Checks live PostgreSQL connectivity, `pgvector` extension availability, and MCP server tool discovery.
+
+Response (`200 OK`):
+```json
+{
+  "status": "healthy",
+  "environment": "development",
+  "database_connected": true,
+  "pgvector_enabled": true,
+  "database_detail": "connected",
+  "mcp_server_reachable": true,
+  "mcp_tool_count": 5
+}
+```
+
+## Infrastructure Inspection (via MCP)
+
+All infrastructure endpoints invoke the OpsPilot MCP Server over `stdio`, validate arguments server-side, and persist an audit record in `tool_executions`.
+
+- `GET /api/v1/infrastructure/services` — Lists all services in `opspilot-lab`.
+- `GET /api/v1/infrastructure/services/{service}/status` — Detailed `docker inspect` state for `django_app`, `lab_postgres`, or `nginx`.
+- `GET /api/v1/infrastructure/services/{service}/logs?tail=50` — Bounded container logs (`1 <= tail <= 200`).
+- `GET /api/v1/infrastructure/services/{service}/health` — Combined container + HTTP health endpoint check.
+- `GET /api/v1/infrastructure/services/{service}/dependencies` — Upstream dependency status.
+
+Error responses:
+- `400 Bad Request`: Disallowed service name or out-of-range parameter (rejected by MCP validation).
+- `503 Service Unavailable`: Docker daemon or target service unreachable.
+
+## Incidents
+
+- `POST /api/v1/incidents` — Create and persist a new incident (`title`, `description`, `severity`, `target_service`).
+- `GET /api/v1/incidents` — List persisted incidents (most recent first).
+- `GET /api/v1/incidents/{incident_id}` — Get incident details including linked `tool_executions`.
+
+## Tools & Audit History
+
+- `GET /api/v1/tools/available` — Discover MCP tools dynamically.
+- `GET /api/v1/tools/executions` — List persisted MCP tool audit logs (`tool_name`, `arguments`, `status`, `duration_ms`, `result`, `error_message`).

@@ -1,0 +1,26 @@
+services:
+  opspilot_postgres:
+    image: pgvector/pgvector:pg16
+    container_name: opspilot-postgres
+    environment:
+      POSTGRES_DB: ${OPSPILOT_DB_NAME:-opspilot}
+      POSTGRES_USER: ${OPSPILOT_DB_USER:-opspilot}
+      POSTGRES_PASSWORD: ${OPSPILOT_DB_PASSWORD:-opspilot_local_dev_pw}
+    ports:
+      - "127.0.0.1:${OPSPILOT_DB_PORT:-5432}:5432"
+    volumes:
+      - opspilot_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${OPSPILOT_DB_USER:-opspilot} -d ${OPSPILOT_DB_NAME:-opspilot}"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - opspilot_control_net
+
+volumes:
+  opspilot_pgdata:
+
+networks:
+  opspilot_control_net:
+    name: opspilot_control_net
