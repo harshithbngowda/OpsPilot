@@ -48,4 +48,13 @@ Error responses:
 ## Local AI Assistant (Phase 3)
 
 - `GET /api/v1/llm/status` — Check Ollama reachability, configured model (`qwen2.5:3b`) availability, and discovered MCP tool count.
-- `POST /api/v1/assistant/investigate` — Submit an infrastructure question (`{"question": "...", "incident_id": null}`) to run a bounded read-only MCP tool-calling investigation and return a validated `IncidentAssessment`. Returns `503` if Ollama or MCP is unavailable.
+- `POST /api/v1/assistant/investigate` — Submit an infrastructure question (`{"question": "...", "incident_id": null}`) to run a bounded read-only MCP + `search_runbooks` investigation and return a validated `IncidentAssessment` with `citations`. Returns `503` if Ollama or MCP is unavailable.
+
+## Documents & Knowledge Base (Phase 4)
+
+- `POST /api/v1/documents/upload` — Multipart upload of `.md` / `.txt` runbooks (idempotent via `content_hash`).
+- `GET /api/v1/documents?limit=20&offset=0` — Paginated list of indexed documents.
+- `GET /api/v1/documents/{document_id}` — Document metadata and indexed chunks.
+- `POST /api/v1/documents/{document_id}/reindex` — Atomically re-chunk and re-embed an existing document.
+- `DELETE /api/v1/documents/{document_id}` — Delete document and cascade-delete chunks.
+- `POST /api/v1/knowledge/search` — Semantic `pgvector` search (`query`, `top_k`, `similarity_threshold`, optional `document_id`).

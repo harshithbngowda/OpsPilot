@@ -22,7 +22,7 @@ def test_alembic_version_and_tables_exist():
     db = SessionLocal()
     try:
         rev = db.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-        assert rev == "0001_initial_schema"
+        assert rev == "0002_document_rag_columns"
 
         tables = {
             row[0]

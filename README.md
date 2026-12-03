@@ -40,16 +40,17 @@ flowchart LR
 - **Node.js 20+**
 - **Ollama** (for local LLM & embedding inference, zero paid APIs)
 
-## Quick Start (Current Progress: Phases 0–3)
+## Quick Start (Current Progress: Phases 0–4)
 
 1. Copy `.env.example` to `.env`:
    ```powershell
    Copy-Item .env.example .env
    ```
-2. Install Ollama and pull the local model (`~1.9 GB`, zero paid APIs):
+2. Install Ollama and pull the local models (`~2.2 GB` total, zero paid APIs):
    ```powershell
    winget install Ollama.Ollama
    ollama pull qwen2.5:3b
+   ollama pull nomic-embed-text
    ```
 3. Start the OpsPilot Control-Plane Database (`PostgreSQL + pgvector`):
    ```powershell
@@ -86,11 +87,14 @@ See [docs/setup.md](docs/setup.md) for full environment setup and troubleshootin
 - [MCP Server Design](docs/mcp-design.md)
 - [Ollama Integration](docs/ollama-integration.md)
 - [LLM Tool Calling](docs/llm-tool-calling.md)
+- [RAG Design](docs/rag-design.md)
+- [Document Ingestion](docs/document-ingestion.md)
+- [Retrieval Evaluation](docs/retrieval-evaluation.md)
 - [Setup & Environment Guide](docs/setup.md)
 - [Security & Threat Model](docs/security.md)
 - [Development Log](docs/dev-log.md)
 
 ## Known Limitations (Current Milestone)
 
-- Phases 0–3 are complete (Docker lab, PostgreSQL/pgvector, FastAPI backend, read-only MCP server, and Ollama `qwen2.5:3b` tool calling). RAG retrieval, LangGraph multi-agent orchestration, human-approved remediation, and the Next.js frontend will be built in Phases 4–8.
+- Phases 0–4 are complete (Docker lab, PostgreSQL/pgvector, FastAPI backend, read-only MCP server, Ollama `qwen2.5:3b` tool calling, and `nomic-embed-text` RAG). LangGraph multi-agent orchestration, human-approved remediation, and the Next.js frontend will be built in Phases 5–8.
 - CPU-only inference with `qwen2.5:3b` takes ~30–180s per multi-step investigation.

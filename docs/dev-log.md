@@ -59,3 +59,16 @@
 - **Known Limitations**:
   - CPU-only inference with `qwen2.5:3b` takes ~30–180 seconds per investigation depending on the number of tool calls.
 - **Next Step**: Phase 4 — RAG Knowledge System (document upload, chunking, local `nomic-embed-text` embeddings, pgvector retrieval, Knowledge Agent).
+
+## Phase 4: RAG Knowledge System & Local Embeddings (Completed & Verified)
+- **Embedding Model**: Pulled `nomic-embed-text` (`274 MB`) in local Ollama; verified exact `768`-dimensional output matching `document_chunks.embedding` (`Vector(768)`).
+- **Database Migration**: Applied additive Alembic `0002_document_rag_columns` (`content_hash`, `source_reference` on `documents`).
+- **Implemented**:
+  - `backend/app/rag/`: `embeddings.py` (768-d validation), `chunking.py` (heading-aware overlapping chunks), `ingestion.py` (idempotent SHA-256 deduplication, atomic re-index, path-traversal/size/extension validation), `retrieval.py` (pgvector cosine similarity search).
+  - `backend/app/api/v1/documents.py` & `knowledge.py`: Upload, paginated list, detail, re-index, delete, and semantic search endpoints.
+  - `backend/app/services/investigation_service.py`: Added read-only `search_runbooks` tool, audit logging to `tool_executions`, `<tool_output untrusted_data="true">` wrapping, and deterministic `citations` grounding.
+  - `documents/runbooks/`: Added `django-startup-failures.md` and `docker-container-healthchecks.md` (4 runbooks total, 15 chunks indexed).
+- **Tests & Live Verification**:
+  - Mocked RAG unit tests (`backend/tests/test_rag_unit.py`): **6 passed**.
+  - Live RAG + `nomic-embed-text` + `qwen2.5:3b` integration (`backend/tests/test_rag_integration.py`): **2 passed** (768-d embedding check, 4-runbook ingestion, semantic search evaluation, no-match Istio query returning `0` hits, and end-to-end `qwen2.5:3b` + MCP + `search_runbooks` investigation with citations).
+- **Next Step**: Phase 5 — LangGraph Multi-Agent Orchestrator (Supervisor, Observability, Knowledge, Root Cause Analysis, Remediation, persistent checkpointing).

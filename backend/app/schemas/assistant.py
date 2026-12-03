@@ -25,6 +25,7 @@ class IncidentAssessment(BaseModel):
     confidence_level: Literal["low", "medium", "high"] = "low"
     missing_information: list[str] = Field(default_factory=list)
     recommended_next_steps: list[str] = Field(default_factory=list)
+    citations: list[str] = Field(default_factory=list)
     tools_used: list[str] = Field(default_factory=list)
 
 
