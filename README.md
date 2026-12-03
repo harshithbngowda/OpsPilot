@@ -40,35 +40,41 @@ flowchart LR
 - **Node.js 20+**
 - **Ollama** (for local LLM & embedding inference, zero paid APIs)
 
-## Quick Start (Current Progress: Phase 0, Phase 1 & Phase 2)
+## Quick Start (Current Progress: Phases 0–3)
 
 1. Copy `.env.example` to `.env`:
    ```powershell
    Copy-Item .env.example .env
    ```
-2. Start the OpsPilot Control-Plane Database (`PostgreSQL + pgvector`):
+2. Install Ollama and pull the local model (`~1.9 GB`, zero paid APIs):
+   ```powershell
+   winget install Ollama.Ollama
+   ollama pull qwen2.5:3b
+   ```
+3. Start the OpsPilot Control-Plane Database (`PostgreSQL + pgvector`):
    ```powershell
    docker compose -p opspilot-control -f docker-compose.yml up -d
    ```
-3. Run Alembic migrations:
+4. Run Alembic migrations:
    ```powershell
    cd backend
    ..\.venv\Scripts\alembic.exe upgrade head
    cd ..
    ```
-4. Start the Phase 1 Infrastructure Lab (Nginx + Django + PostgreSQL):
+5. Start the Phase 1 Infrastructure Lab (Nginx + Django + PostgreSQL):
    ```powershell
    docker compose -p opspilot-lab -f lab/docker-compose.yml up -d --build
    ```
-5. Start the FastAPI Backend (`127.0.0.1:8000`):
+6. Start the FastAPI Backend (`127.0.0.1:8000`):
    ```powershell
    $env:PYTHONPATH="d:\OpsPilot;d:\OpsPilot\backend"
    .\.venv\Scripts\uvicorn.exe app.main:app --host 127.0.0.1 --port 8000
    ```
-6. Verify health & infrastructure inspection:
+7. Verify health, LLM status, and AI investigation:
    ```powershell
    curl.exe --noproxy "*" http://127.0.0.1:8000/api/v1/health
-   curl.exe --noproxy "*" http://127.0.0.1:8000/api/v1/infrastructure/services
+   curl.exe --noproxy "*" http://127.0.0.1:8000/api/v1/llm/status
+   curl.exe --noproxy "*" -X POST http://127.0.0.1:8000/api/v1/assistant/investigate -H "Content-Type: application/json" -d "{\"question\": \"Why is my Django application returning 502?\"}"
    ```
 
 See [docs/setup.md](docs/setup.md) for full environment setup and troubleshooting.
@@ -78,10 +84,13 @@ See [docs/setup.md](docs/setup.md) for full environment setup and troubleshootin
 - [Architecture Overview](docs/architecture.md)
 - [API Documentation](docs/api.md)
 - [MCP Server Design](docs/mcp-design.md)
+- [Ollama Integration](docs/ollama-integration.md)
+- [LLM Tool Calling](docs/llm-tool-calling.md)
 - [Setup & Environment Guide](docs/setup.md)
 - [Security & Threat Model](docs/security.md)
 - [Development Log](docs/dev-log.md)
 
 ## Known Limitations (Current Milestone)
 
-- Phases 0–2 are complete (Docker lab, PostgreSQL/pgvector, FastAPI backend, and read-only MCP server). Ollama local AI, RAG ingestion/retrieval, LangGraph multi-agent orchestration, human-approved remediation, and the Next.js frontend will be built in Phases 3–8.
+- Phases 0–3 are complete (Docker lab, PostgreSQL/pgvector, FastAPI backend, read-only MCP server, and Ollama `qwen2.5:3b` tool calling). RAG retrieval, LangGraph multi-agent orchestration, human-approved remediation, and the Next.js frontend will be built in Phases 4–8.
+- CPU-only inference with `qwen2.5:3b` takes ~30–180s per multi-step investigation.

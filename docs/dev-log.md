@@ -40,3 +40,22 @@
   - Alembic migration `0001_initial_schema` applied cleanly; `pgvector 0.8.7` verified via `<=>` cosine distance query.
   - `pytest` (`mcp_server/tests` + `backend/tests`): **30 passed** (security unit tests, mocked API unit tests, real `stdio` MCP discovery & Docker inspection tests, real PostgreSQL/pgvector tests, and real FastAPI -> MCP -> Docker integration tests).
 - **Next Step**: Phase 3 — Ollama Local AI Integration (`qwen2.5:3b` + structured outputs + tool calling).
+
+## Phase 3: Ollama Local AI Integration & MCP Tool Calling (Completed & Verified)
+- **Ollama Setup**:
+  - Installed Ollama v0.40.19 locally via `winget` (`127.0.0.1:11434`, zero external APIs/keys).
+  - Pulled `qwen2.5:3b` (`1.9 GB`, CPU inference).
+- **Implemented**:
+  - `backend/app/services/ollama_client.py`: Async local Ollama REST client (`/api/tags`, `/api/chat`) with `trust_env=False`, configurable `num_ctx=4096` / `num_predict=512`, `OLLAMA_TIMEOUT_SECONDS=240`, and explicit error classes (`OllamaUnavailableError`, `OllamaModelNotFoundError`, `OllamaResponseError`).
+  - `backend/app/schemas/assistant.py`: `InvestigateRequest`, `IncidentAssessment`, `InvestigateResponse`, `ToolCallTrace`, `LLMStatusResponse`.
+  - `backend/app/services/investigation_service.py`: Bounded read-only MCP tool-calling loop (max 5 calls, deduplication, unknown-tool rejection, `1200`-char output truncation, `<tool_output untrusted_data="true">` prompt-injection wrapping, compact evidence digest for structured JSON generation, and grounded `tools_used`).
+  - `backend/app/api/v1/assistant.py` & `llm.py`: `POST /api/v1/assistant/investigate` and `GET /api/v1/llm/status`.
+- **Tests & Real-Model Verification**:
+  - Mocked deterministic unit tests (`backend/tests/test_ollama_unit.py`): **7 passed**.
+  - Real local-model test (`backend/tests/test_ollama_integration.py`): **1 passed** against live `qwen2.5:3b` + MCP + Docker lab.
+  - End-to-end live scenarios:
+    - **Healthy Lab**: `qwen2.5:3b` invoked `list_project_services` + `get_container_status("django_app")` and reported `django_app` healthy (`confidence_level: high`).
+    - **Real 502 Bad Gateway (`django_app` stopped)**: `qwen2.5:3b` invoked `get_service_health("django_app")` (HTTP 502), `get_service_health("nginx")` (HTTP 200), `get_container_logs("django_app")`, and `inspect_service_dependencies("django_app")` (`lab_postgres` healthy), accurately identifying that `django_app` was stopped while `nginx` and `lab_postgres` were healthy.
+- **Known Limitations**:
+  - CPU-only inference with `qwen2.5:3b` takes ~30–180 seconds per investigation depending on the number of tool calls.
+- **Next Step**: Phase 4 — RAG Knowledge System (document upload, chunking, local `nomic-embed-text` embeddings, pgvector retrieval, Knowledge Agent).

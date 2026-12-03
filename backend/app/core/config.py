@@ -36,6 +36,14 @@ class Settings(BaseSettings):
     mcp_server_python: str = str(PROJECT_ROOT / ".venv" / "Scripts" / "python.exe")
     mcp_server_script: str = str(PROJECT_ROOT / "mcp_server" / "server.py")
 
+    # Local LLM (Ollama)
+    ollama_base_url: str = "http://127.0.0.1:11434"
+    ollama_chat_model: str = "qwen2.5:3b"
+    ollama_embed_model: str = "nomic-embed-text"
+    ollama_timeout_seconds: int = 240
+    llm_max_tool_calls: int = 5
+    llm_max_structured_retries: int = 2
+
     @computed_field
     @property
     def database_url(self) -> str:

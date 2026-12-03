@@ -44,3 +44,8 @@ Error responses:
 
 - `GET /api/v1/tools/available` — Discover MCP tools dynamically.
 - `GET /api/v1/tools/executions` — List persisted MCP tool audit logs (`tool_name`, `arguments`, `status`, `duration_ms`, `result`, `error_message`).
+
+## Local AI Assistant (Phase 3)
+
+- `GET /api/v1/llm/status` — Check Ollama reachability, configured model (`qwen2.5:3b`) availability, and discovered MCP tool count.
+- `POST /api/v1/assistant/investigate` — Submit an infrastructure question (`{"question": "...", "incident_id": null}`) to run a bounded read-only MCP tool-calling investigation and return a validated `IncidentAssessment`. Returns `503` if Ollama or MCP is unavailable.
