@@ -88,3 +88,16 @@
     - Scenario D (Doc Only): `55.82s` (`supervisor -> knowledge -> rca -> composer`, skipped Observability)
     - Scenario E (No Match): `53.36s` (`citations: []`, zero fabricated sources)
 - **Next Step**: Phase 6 — Human-Approved Remediation (approval checkpoint, allow-listed `restart_approved_service`, audit log, post-action verification).
+
+## Phase 6: Human-Approved Remediation & Post-Action Verification (Completed & Verified)
+- **Database Migration**: Applied Alembic `0004_remediation_approvals` creating `remediation_approvals` and append-only `remediation_audit_logs`.
+- **Implemented**:
+  - `backend/app/services/approval_service.py`: Cryptographic `action_id`, SHA-256 `approval_payload_hash`, 5-minute expiry, strict `django_app`/`opspilot-lab` allow-list, PostgreSQL `FOR UPDATE` row-locked atomic decision claiming.
+  - `backend/app/services/remediation_executor.py`: Controlled `restart_approved_service` executor using `subprocess.run(..., shell=False)` with Docker label verification (`com.docker.compose.project=opspilot-lab`, `com.docker.compose.service=django_app`).
+  - `backend/app/services/verification_service.py`: Independent post-action MCP health verification (`django_app`, `lab_postgres`, `nginx`) classifying outcomes into `RECOVERED`, `PARTIALLY_RECOVERED`, `NOT_RECOVERED`, `VERIFICATION_FAILED`.
+  - `backend/app/agents/remediation.py`, `workflow.py`, `orchestrator.py`: LangGraph `interrupt()` / `Command(resume=...)` human-in-the-loop workflow persisted in `AsyncPostgresSaver`.
+  - `backend/app/api/v1/approvals.py`: `/api/v1/assistant/approvals/{pending,{id},{id}/approve,{id}/reject}`.
+- **Tests & Live Verification**:
+  - Deterministic & DB suite (`pytest -m "not ollama_live"`): **57 passed** (including all Phase 6 Scenarios B–I: reject, expire, replay, tamper, unauthorized service, verification failure, backend restart, concurrent approval).
+  - Live Scenario A (`test_remediation_live.py`): **1 passed** (`258.06s`) — injected real 502, paused at `interrupt()`, confirmed no premature restart, approved via API, restarted `django_app`, verified `RECOVERED` (`HTTP 200`).
+- **Next Step**: Phase 7 — Next.js Engineering Dashboard.

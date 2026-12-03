@@ -22,7 +22,7 @@ def test_alembic_version_and_tables_exist():
     db = SessionLocal()
     try:
         rev = db.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-        assert rev == "0003_incident_thread_id"
+        assert rev == "0004_remediation_approvals"
 
         tables = {
             row[0]
@@ -30,6 +30,13 @@ def test_alembic_version_and_tables_exist():
                 text("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")
             ).fetchall()
         }
-        assert {"incidents", "tool_executions", "documents", "document_chunks"}.issubset(tables)
+        assert {
+            "incidents",
+            "tool_executions",
+            "documents",
+            "document_chunks",
+            "remediation_approvals",
+            "remediation_audit_logs",
+        }.issubset(tables)
     finally:
         db.close()

@@ -57,10 +57,25 @@ def run_composer(state: InvestigationState) -> dict[str, Any]:
         "tools_executed": tools_used,
         "unresolved_questions": state.get("missing_information", []),
         "execution_errors": errors,
+        "remediation_action_id": state.get("pending_action_id"),
+        "approval_decision": state.get("approval_decision"),
+        "execution_result": state.get("execution_result"),
+        "verification_outcome": state.get("verification_outcome"),
+        "verification_details": state.get("verification_details"),
     }
 
+    outcome = state.get("verification_outcome")
+    if outcome == "RECOVERED":
+        final_status = "resolved"
+    elif state.get("approval_decision") == "rejected":
+        final_status = "rejected"
+    elif outcome in ("NOT_RECOVERED", "PARTIALLY_RECOVERED", "VERIFICATION_FAILED"):
+        final_status = "verification_failed"
+    else:
+        final_status = "completed" if not errors or observations or citations else "failed"
+
     return {
-        "investigation_status": "completed" if not errors or observations or citations else "failed",
+        "investigation_status": final_status,
         "final_report": final_report,
         "timeline": [
             {

@@ -30,14 +30,18 @@ class IncidentAssessment(BaseModel):
     tools_used: list[str] = Field(default_factory=list)
 
 
+from app.schemas.remediation import RemediationProposalResponse
+
+
 class InvestigateResponse(BaseModel):
-    status: Literal["completed", "unavailable", "validation_failed"]
+    status: Literal["completed", "awaiting_approval", "unavailable", "validation_failed"]
     model: str
     incident_id: uuid.UUID | None = None
     thread_id: str | None = None
     agents_involved: list[str] = Field(default_factory=list)
     timeline: list[dict[str, Any]] = Field(default_factory=list)
     final_report: dict[str, Any] | None = None
+    pending_approval: RemediationProposalResponse | None = None
     assessment: IncidentAssessment | None = None
     tool_calls: list[ToolCallTrace] = Field(default_factory=list)
     error: str | None = None

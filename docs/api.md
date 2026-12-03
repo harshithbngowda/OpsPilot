@@ -52,6 +52,13 @@ Error responses:
 - `GET /api/v1/assistant/investigations/{incident_id}` — Retrieve persisted incident record and linked `tool_executions`.
 - `GET /api/v1/assistant/investigations/{incident_id}/state` — Retrieve sanitized LangGraph checkpoint state from PostgreSQL (`AsyncPostgresSaver`).
 
+## Remediation Approvals (Phase 6)
+
+- `GET /api/v1/assistant/approvals/pending` — List all `PENDING` remediation proposals awaiting human decision.
+- `GET /api/v1/assistant/approvals/{action_id}` — Inspect a single remediation proposal, status, expiry, execution result, and verification outcome.
+- `POST /api/v1/assistant/approvals/{action_id}/approve` — Atomically approve a pending proposal, resume the paused LangGraph thread, execute `restart_approved_service` on `django_app`, and run post-action health verification.
+- `POST /api/v1/assistant/approvals/{action_id}/reject` — Atomically reject a pending proposal and terminate the paused LangGraph thread without executing any write action.
+
 ## Documents & Knowledge Base (Phase 4)
 
 - `POST /api/v1/documents/upload` — Multipart upload of `.md` / `.txt` runbooks (idempotent via `content_hash`).

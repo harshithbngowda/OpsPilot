@@ -95,11 +95,16 @@ See [docs/setup.md](docs/setup.md) for full environment setup and troubleshootin
 - [Agent Responsibilities](docs/agent-responsibilities.md)
 - [Graph Persistence](docs/graph-persistence.md)
 - [Agent Evaluation](docs/agent-evaluation.md)
+- [Remediation Architecture](docs/remediation-architecture.md)
+- [Human Approval Lifecycle](docs/human-approval.md)
+- [Action Execution Security](docs/action-execution-security.md)
+- [Post-Action Verification](docs/post-action-verification.md)
+- [Remediation Testing Matrix](docs/remediation-testing.md)
 - [Setup & Environment Guide](docs/setup.md)
 - [Security & Threat Model](docs/security.md)
 - [Development Log](docs/dev-log.md)
 
 ## Known Limitations (Current Milestone)
 
-- Phases 0–5 are complete (Docker lab, PostgreSQL/pgvector, FastAPI backend, read-only MCP server, Ollama `qwen2.5:3b` + `nomic-embed-text` RAG, and LangGraph multi-agent orchestration with PostgreSQL checkpointing). Human-approved remediation (Phase 6) and the Next.js frontend (Phase 7) are next.
-- CPU-only multi-agent investigations take ~53–206s depending on whether Observability and Knowledge both run.
+- Phases 0–6 are complete (Docker lab, PostgreSQL/pgvector, FastAPI backend, read-only MCP server, Ollama `qwen2.5:3b` + `nomic-embed-text` RAG, LangGraph multi-agent orchestration, and human-approved remediation with post-action verification). The Next.js dashboard (Phase 7) and final evaluation (Phase 8) are next.
+- Local APIs bind to `127.0.0.1` as a single-user prototype without OAuth/RBAC; production deployment requires authentication and authorization before exposing approval endpoints.

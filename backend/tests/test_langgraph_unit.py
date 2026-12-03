@@ -92,7 +92,7 @@ async def test_documentation_only_skips_observability_agent():
 
     mcp.call_tool.assert_not_called()
     agents_ran = [t["agent"] for t in final_state["timeline"]]
-    assert agents_ran == ["supervisor", "knowledge", "rca", "composer"]
+    assert agents_ran == ["supervisor", "knowledge", "rca", "remediation", "composer"]
     assert final_state["final_report"]["incident_type"] == "documentation_query"
 
 
@@ -150,9 +150,9 @@ async def test_full_multi_agent_coordination_and_checkpoint_resume():
     mcp.call_tool.return_value = {
         "ok": True,
         "service": "django_app",
-        "overall_healthy": False,
-        "container_running": False,
-        "http_check": {"status_code": 502},
+        "overall_healthy": True,
+        "container_running": True,
+        "http_check": {"status_code": 200},
     }
 
     embedder = EmbeddingClient()

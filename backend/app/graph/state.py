@@ -33,5 +33,11 @@ class InvestigationState(TypedDict, total=False):
     confidence_level: str
     missing_information: list[str]
     recommended_actions: list[dict[str, Any]]
+    remediation_required: bool
+    pending_action_id: str | None
+    approval_decision: str | None
+    execution_result: dict[str, Any] | None
+    verification_outcome: str | None
+    verification_details: dict[str, Any] | None
     investigation_status: str
     final_report: dict[str, Any] | None
