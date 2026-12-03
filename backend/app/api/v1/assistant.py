@@ -1,11 +1,11 @@
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from app.core.database import get_db
+from app.core.database import SessionLocal, get_db
 from app.graph.orchestrator import MultiAgentOrchestrator
 from app.mcp.client import MCPClientAdapter, get_mcp_client
 from app.models.incident import Incident
@@ -47,6 +47,64 @@ async def investigate_incident(
     return result
 
 
+async def _run_background_investigation(
+    *,
+    question: str,
+    incident_id: uuid.UUID,
+    thread_id: str,
+    orchestrator: MultiAgentOrchestrator,
+) -> None:
+    db = SessionLocal()
+    try:
+        await orchestrator.investigate(
+            question=question,
+            db=db,
+            incident_id=incident_id,
+            thread_id=thread_id,
+        )
+    except Exception:
+        inc = db.get(Incident, incident_id)
+        if inc is not None and inc.status in ("queued", "investigating"):
+            inc.status = "failed"
+            db.commit()
+    finally:
+        db.close()
+
+
+@router.post("/investigations/start", status_code=status.HTTP_202_ACCEPTED)
+async def start_investigation_async(
+    payload: InvestigateRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    orchestrator: MultiAgentOrchestrator = Depends(get_orchestrator),
+) -> dict[str, Any]:
+    """Queue a LangGraph investigation in the background and return its IDs for polling."""
+    thread_id = payload.thread_id or f"thread-{uuid.uuid4()}"
+    incident = Incident(
+        title=payload.question[:200],
+        description=payload.question,
+        status="queued",
+        severity="medium",
+        thread_id=thread_id,
+    )
+    db.add(incident)
+    db.commit()
+    db.refresh(incident)
+
+    background_tasks.add_task(
+        _run_background_investigation,
+        question=payload.question,
+        incident_id=incident.id,
+        thread_id=thread_id,
+        orchestrator=orchestrator,
+    )
+    return {
+        "incident_id": str(incident.id),
+        "thread_id": thread_id,
+        "status": "queued",
+    }
+
+
 @router.get("/investigations/{incident_id}", response_model=IncidentDetailResponse)
 def get_investigation_record(
     incident_id: uuid.UUID,
@@ -77,8 +135,21 @@ async def get_investigation_state(
 
     state = await orchestrator.get_checkpoint_state(thread_id=incident.thread_id)
     if state is None:
-        raise HTTPException(
-            status_code=404,
-            detail=f"No checkpoint state found for thread '{incident.thread_id}'.",
-        )
+        return {
+            "incident_id": str(incident.id),
+            "thread_id": incident.thread_id,
+            "incident_type": "unknown",
+            "investigation_plan": [],
+            "selected_agents": [],
+            "investigation_status": incident.status,
+            "pending_action_id": None,
+            "approval_decision": None,
+            "verification_outcome": None,
+            "services_inspected": [],
+            "retrieved_document_citations": [],
+            "root_cause_hypotheses": [],
+            "confidence_level": None,
+            "timeline": [],
+            "final_report": None,
+        }
     return state

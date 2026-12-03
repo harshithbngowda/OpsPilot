@@ -101,3 +101,16 @@
   - Deterministic & DB suite (`pytest -m "not ollama_live"`): **57 passed** (including all Phase 6 Scenarios B–I: reject, expire, replay, tamper, unauthorized service, verification failure, backend restart, concurrent approval).
   - Live Scenario A (`test_remediation_live.py`): **1 passed** (`258.06s`) — injected real 502, paused at `interrupt()`, confirmed no premature restart, approved via API, restarted `django_app`, verified `RECOVERED` (`HTTP 200`).
 - **Next Step**: Phase 7 — Next.js Engineering Dashboard.
+
+## Phase 7: Next.js Engineering Dashboard (Completed & Verified)
+- **Backend Enhancements**:
+  - Added `POST /api/v1/assistant/investigations/start` (`202 Accepted` background execution persisted to PostgreSQL for long-running CPU investigations) and `GET /api/v1/assistant/approvals` (all statuses).
+- **Frontend (`frontend/`)**:
+  - Built Next.js 15 (App Router) + React 19 + TypeScript + Tailwind CSS dark SRE dashboard (`AppShell`, `StatusBadge`, centralized `src/lib/api.ts` & `src/lib/types.ts`).
+  - Implemented all 7 pages: Overview (`/`), AI Investigation (`/investigations`), Approval Center (`/approvals` with confirmation modal), Infrastructure (`/infrastructure` read-only), Knowledge Base (`/knowledge`), Incident History (`/history`), Settings (`/settings`).
+- **Tests & Build**:
+  - `npm run typecheck`: 0 errors.
+  - `npm run test` (Vitest + React Testing Library): **4 passed** across 3 test files.
+  - `npm run build`: Next.js production build & ESLint passed for all 7 routes.
+  - Live probe: Next.js (`127.0.0.1:3000`) served all 7 routes with `HTTP 200` alongside live FastAPI (`127.0.0.1:8000`).
+- **Next Step**: Phase 8 — Final Integration, Security Audit & Polish.

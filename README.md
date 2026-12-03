@@ -71,7 +71,13 @@ flowchart LR
    $env:PYTHONPATH="d:\OpsPilot;d:\OpsPilot\backend"
    .\.venv\Scripts\uvicorn.exe app.main:app --host 127.0.0.1 --port 8000
    ```
-7. Verify health, LLM status, and AI investigation:
+7. Start the Next.js Engineering Dashboard (`127.0.0.1:3000`):
+   ```powershell
+   cd frontend
+   npm install
+   npm run dev
+   ```
+8. Open `http://127.0.0.1:3000` in your browser, or verify backend health via CLI:
    ```powershell
    curl.exe --noproxy "*" http://127.0.0.1:8000/api/v1/health
    curl.exe --noproxy "*" http://127.0.0.1:8000/api/v1/llm/status
@@ -100,11 +106,14 @@ See [docs/setup.md](docs/setup.md) for full environment setup and troubleshootin
 - [Action Execution Security](docs/action-execution-security.md)
 - [Post-Action Verification](docs/post-action-verification.md)
 - [Remediation Testing Matrix](docs/remediation-testing.md)
+- [Frontend Architecture](docs/frontend-architecture.md)
+- [Frontend Setup](docs/frontend-setup.md)
+- [UI Components](docs/ui-components.md)
 - [Setup & Environment Guide](docs/setup.md)
 - [Security & Threat Model](docs/security.md)
 - [Development Log](docs/dev-log.md)
 
 ## Known Limitations (Current Milestone)
 
-- Phases 0–6 are complete (Docker lab, PostgreSQL/pgvector, FastAPI backend, read-only MCP server, Ollama `qwen2.5:3b` + `nomic-embed-text` RAG, LangGraph multi-agent orchestration, and human-approved remediation with post-action verification). The Next.js dashboard (Phase 7) and final evaluation (Phase 8) are next.
+- Phases 0–7 are complete (Docker lab, PostgreSQL/pgvector, FastAPI backend, read-only MCP server, Ollama `qwen2.5:3b` + `nomic-embed-text` RAG, LangGraph multi-agent orchestration, human-approved remediation, and Next.js dashboard). Phase 8 (final end-to-end integration, security audit, and repository polish) is next.
 - Local APIs bind to `127.0.0.1` as a single-user prototype without OAuth/RBAC; production deployment requires authentication and authorization before exposing approval endpoints.

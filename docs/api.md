@@ -49,11 +49,13 @@ Error responses:
 
 - `GET /api/v1/llm/status` — Check Ollama reachability, configured model (`qwen2.5:3b`) availability, and discovered MCP tool count.
 - `POST /api/v1/assistant/investigate` — Run a LangGraph multi-agent investigation (`Supervisor -> Observability -> Knowledge -> RCA -> Composer`) persisted in PostgreSQL (`incident_id`, `thread_id`, `agents_involved`, `timeline`, `final_report`, `assessment`, `tool_calls`). Returns `503` if Ollama or MCP is unavailable.
+- `POST /api/v1/assistant/investigations/start` — Queue a LangGraph investigation in the background (`202 Accepted` `{incident_id, thread_id, status: "queued"}`) for frontend polling via `/investigations/{id}/state`.
 - `GET /api/v1/assistant/investigations/{incident_id}` — Retrieve persisted incident record and linked `tool_executions`.
 - `GET /api/v1/assistant/investigations/{incident_id}/state` — Retrieve sanitized LangGraph checkpoint state from PostgreSQL (`AsyncPostgresSaver`).
 
 ## Remediation Approvals (Phase 6)
 
+- `GET /api/v1/assistant/approvals` — List recent remediation approval proposals across all statuses.
 - `GET /api/v1/assistant/approvals/pending` — List all `PENDING` remediation proposals awaiting human decision.
 - `GET /api/v1/assistant/approvals/{action_id}` — Inspect a single remediation proposal, status, expiry, execution result, and verification outcome.
 - `POST /api/v1/assistant/approvals/{action_id}/approve` — Atomically approve a pending proposal, resume the paused LangGraph thread, execute `restart_approved_service` on `django_app`, and run post-action health verification.

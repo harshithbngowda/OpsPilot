@@ -33,6 +33,17 @@ def _map_approval_error(exc: Exception) -> HTTPException:
     return HTTPException(status_code=500, detail=str(exc))
 
 
+@router.get("", response_model=list[RemediationProposalResponse])
+def list_all_approvals(limit: int = 50, db: Session = Depends(get_db)) -> list[RemediationApproval]:
+    """List recent remediation approval proposals across all statuses."""
+    stmt = (
+        select(RemediationApproval)
+        .order_by(RemediationApproval.created_at.desc())
+        .limit(min(max(limit, 1), 200))
+    )
+    return list(db.scalars(stmt).all())
+
+
 @router.get("/pending", response_model=list[RemediationProposalResponse])
 def list_pending_approvals(db: Session = Depends(get_db)) -> list[RemediationApproval]:
     """List all PENDING remediation approval proposals."""
