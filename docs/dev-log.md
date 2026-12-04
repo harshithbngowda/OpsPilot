@@ -114,3 +114,16 @@
   - `npm run build`: Next.js production build & ESLint passed for all 7 routes.
   - Live probe: Next.js (`127.0.0.1:3000`) served all 7 routes with `HTTP 200` alongside live FastAPI (`127.0.0.1:8000`).
 - **Next Step**: Phase 8 — Final Integration, Security Audit & Polish.
+
+## Phase 8: Final Integration, Security Audit & Release Preparation (Completed & Verified)
+- **Bug Fix Discovered in Live Browser E2E**:
+  - Replaced `AsyncPostgresSaver` with `AsyncThreadSafePostgresSaver` (`backend/app/graph/checkpointer.py`) wrapping `PostgresSaver` via `asyncio.to_thread` + `threading.Lock`, resolving a Windows `uvicorn` `ProactorEventLoop` vs `psycopg` async conflict.
+- **Performance Optimization**:
+  - Trimmed RCA context (`1400` chars observability, `1000` chars knowledge) and preserved structured observability fields while bounding logs to 15 lines.
+- **Real Browser Playwright E2E (`tests/e2e/test_browser_e2e.py`)**:
+  - Verified all 7 frontend routes at desktop (`1440x900`) and tablet (`768x900`) viewports, capturing 11 screenshots in `docs/screenshots/`.
+  - Executed live Scenario A in Edge: `fault-502` → `/investigations` → polling → browser refresh → `/approvals` → `Approve & Execute` → `EXECUTED` + `RECOVERED` → `/history` (`resolved`) → Scenario F (`backend offline` error banner).
+- **Automated Test Suite**:
+  - Backend deterministic & PostgreSQL suite (`pytest -m "not ollama_live"`): **57 passed**.
+  - Frontend `tsc --noEmit` + `vitest run` (**4 passed**) + `next build` (ESLint + production build passed).
+- **Documentation**: Added `docs/performance-review.md`, `docs/demo-guide.md`, and polished `README.md` + `docs/security.md`.

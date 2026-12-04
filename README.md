@@ -1,119 +1,117 @@
 # OpsPilot — Local-First Multi-Agent AI SRE & DevOps Engineer
 
-OpsPilot is a local-first, zero-cost **Agentic AI Site Reliability Engineering (SRE)** platform. Instead of a static chatbot or hardcoded scripts, OpsPilot uses specialized AI agents orchestrated by **LangGraph**, local LLMs via **Ollama**, controlled infrastructure tools via the **Model Context Protocol (MCP)**, and **PostgreSQL + pgvector** RAG over operational runbooks to investigate real Docker-based incidents, diagnose root causes with evidence, propose allow-listed remediations, pause for **human approval**, execute approved actions, and verify recovery.
+OpsPilot is a **100% local, zero-cost Agentic AI Site Reliability Engineering (SRE)** platform. Instead of a static chatbot or hardcoded scripts, OpsPilot uses specialized AI agents orchestrated by **LangGraph**, local LLMs and embeddings via **Ollama** (`qwen2.5:3b` + `nomic-embed-text`), controlled infrastructure tools via the **Model Context Protocol (MCP)**, **PostgreSQL + pgvector** RAG over operational runbooks, and a **Next.js 15** engineering dashboard to investigate real Docker outages, diagnose root causes with evidence, pause for **human approval**, execute allow-listed recovery actions, and independently verify recovery.
 
-## Why OpsPilot is Agentic AI
+## Key Capabilities
 
-- **Evidence-driven investigation**: The Supervisor Agent plans an investigation and dynamically routes between Observability, Knowledge, and Root Cause Analysis agents based on collected evidence.
-- **Controlled tool use via MCP**: Agents inspect real Docker containers, logs, health endpoints, and Prometheus metrics through a separate MCP server — never via unrestricted shell access.
-- **Human-in-the-loop safety**: Remediation proposals pause at a persistent LangGraph checkpoint until a human approves or rejects them.
-- **Closed-loop verification**: OpsPilot never marks an incident resolved without running and passing a post-action health check.
+- **Multi-Agent Orchestration (LangGraph)**: `Supervisor → Observability → Knowledge → Root Cause Analysis → Remediation → Approval Gate → Controlled Executor → Post-Action Verification → Composer`.
+- **Controlled Infrastructure Access (MCP)**: 5 read-only MCP tools over `stdio` (`list_project_services`, `get_container_status`, `get_container_logs`, `get_service_health`, `inspect_service_dependencies`) scoped strictly to `opspilot-lab`.
+- **Local RAG Knowledge Base**: Markdown/TXT ingestion with SHA-256 deduplication, 768-d `nomic-embed-text` embeddings, and `pgvector` cosine similarity search with grounded citations.
+- **Human-in-the-Loop Remediation**: LangGraph `interrupt()` / `Command(resume=...)` backed by PostgreSQL (`PostgresSaver`), 5-minute approval expiry, SHA-256 payload hash integrity, and `SELECT ... FOR UPDATE` single-use locking.
+- **Zero Paid APIs**: Runs 100% locally on CPU/RAM with no OpenAI, Anthropic, or cloud keys.
 
 ## System Architecture
 
 ```mermaid
 flowchart LR
-    U[SRE / User] --> FE[Next.js Dashboard]
-    FE --> API[FastAPI Backend]
-    API --> LG[LangGraph Multi-Agent Orchestrator]
-    LG <--> OL[Ollama Local LLM & Embeddings]
-    LG <--> RAG[(PostgreSQL + pgvector)]
-    LG <--> MCP[Python MCP Server]
-    MCP -->|Read-Only & Allow-Listed Writes| LAB[OpsPilot Docker Lab: Nginx + Django + Postgres]
-    MCP -->|Metrics| PROM[Prometheus]
+    U[SRE / Operator] --> FE[Next.js 15 Dashboard<br/>127.0.0.1:3000]
+    FE <-->|REST + Polling| API[FastAPI Backend<br/>127.0.0.1:8000]
+    API <--> LG[LangGraph Multi-Agent Orchestrator]
+    LG <--> OL[Ollama Local AI<br/>qwen2.5:3b + nomic-embed-text]
+    LG <--> PG[(PostgreSQL + pgvector<br/>Incidents, Approvals, Checkpoints, RAG)]
+    LG <-->|stdio| MCP[Python MCP Server]
+    MCP -->|Read-Only Inspection| LAB[OpsPilot Docker Lab<br/>Nginx :8080 + Django :8001 + Postgres]
+    API -->|Approved Restart Only| LAB
 ```
 
 ## Technology Stack
 
-- **Backend**: Python 3.11, FastAPI, Pydantic, SQLAlchemy, PostgreSQL + pgvector
-- **Agentic AI**: LangGraph, Ollama (`qwen2.5:3b` / `qwen2.5:7b`), Official Python MCP SDK
-- **RAG**: PostgreSQL + pgvector, local embeddings (`nomic-embed-text`)
-- **Infrastructure Lab**: Docker Compose, Nginx, Django sample app, PostgreSQL, Prometheus, Grafana OSS, Loki
-- **Frontend**: Next.js, React, TypeScript, Tailwind CSS
-- **Testing**: Pytest, API integration tests, MCP tests, frontend tests
+- **Backend**: Python 3.11, FastAPI, Pydantic v2, SQLAlchemy 2.0, Alembic, PostgreSQL 16 + `pgvector`
+- **Agentic AI**: LangGraph (`0.6.11`), `langgraph-checkpoint-postgres`, Ollama (`qwen2.5:3b`, `nomic-embed-text`), Official Python MCP SDK (`mcp==1.12.4`)
+- **Frontend**: Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS, Lucide Icons, Vitest
+- **Lab & Testing**: Docker Compose, Django 5.1, Nginx 1.27, Pytest, Playwright
 
-## Prerequisites
+## Screenshots
 
-- **OS**: Windows 10/11 (Docker Desktop / WSL2) or Ubuntu/Linux
-- **Docker** & **Docker Compose**
-- **Python 3.11+**
-- **Node.js 20+**
-- **Ollama** (for local LLM & embedding inference, zero paid APIs)
+| Overview | AI Investigation (Awaiting Approval) |
+| :---: | :---: |
+| ![Overview](docs/screenshots/01-overview.png) | ![Investigation](docs/screenshots/06-investigation-awaiting-approval.png) |
 
-## Quick Start (Current Progress: Phases 0–4)
+| Approval Center (Pending) | Approval Center (Recovered) |
+| :---: | :---: |
+| ![Approval Pending](docs/screenshots/07-approval-center-pending.png) | ![Recovered](docs/screenshots/08-approval-recovered.png) |
 
-1. Copy `.env.example` to `.env`:
+## Quick Start
+
+1. **Configure Environment**:
    ```powershell
    Copy-Item .env.example .env
+   Copy-Item frontend\.env.example frontend\.env.local
    ```
-2. Install Ollama and pull the local models (`~2.2 GB` total, zero paid APIs):
+2. **Install Ollama & Pull Local Models** (`~2.2 GB` total, zero paid APIs):
    ```powershell
    winget install Ollama.Ollama
    ollama pull qwen2.5:3b
    ollama pull nomic-embed-text
    ```
-3. Start the OpsPilot Control-Plane Database (`PostgreSQL + pgvector`):
+3. **Start Control-Plane PostgreSQL + pgvector & Run Migrations**:
    ```powershell
    docker compose -p opspilot-control -f docker-compose.yml up -d
-   ```
-4. Run Alembic migrations:
-   ```powershell
    cd backend
    ..\.venv\Scripts\alembic.exe upgrade head
    cd ..
    ```
-5. Start the Phase 1 Infrastructure Lab (Nginx + Django + PostgreSQL):
+4. **Start the Docker Infrastructure Lab**:
    ```powershell
    docker compose -p opspilot-lab -f lab/docker-compose.yml up -d --build
    ```
-6. Start the FastAPI Backend (`127.0.0.1:8000`):
+5. **Start FastAPI Backend (`127.0.0.1:8000`) & Next.js Dashboard (`127.0.0.1:3000`)**:
    ```powershell
    $env:PYTHONPATH="d:\OpsPilot;d:\OpsPilot\backend"
    .\.venv\Scripts\uvicorn.exe app.main:app --host 127.0.0.1 --port 8000
    ```
-7. Start the Next.js Engineering Dashboard (`127.0.0.1:3000`):
    ```powershell
    cd frontend
    npm install
    npm run dev
    ```
-8. Open `http://127.0.0.1:3000` in your browser, or verify backend health via CLI:
-   ```powershell
-   curl.exe --noproxy "*" http://127.0.0.1:8000/api/v1/health
-   curl.exe --noproxy "*" http://127.0.0.1:8000/api/v1/llm/status
-   curl.exe --noproxy "*" -X POST http://127.0.0.1:8000/api/v1/assistant/investigate -H "Content-Type: application/json" -d "{\"question\": \"Why is my Django application returning 502?\"}"
-   ```
 
-See [docs/setup.md](docs/setup.md) for full environment setup and troubleshooting.
+See [docs/demo-guide.md](docs/demo-guide.md) for the complete 3–5 minute incident recovery walkthrough.
+
+## Running the Complete Test Suite
+
+- **Backend Deterministic & PostgreSQL Suite (57 tests)**:
+  ```powershell
+  $env:PYTHONPATH="d:\OpsPilot;d:\OpsPilot\backend"
+  .\.venv\Scripts\pytest.exe -v -c backend\pytest.ini -m "not ollama_live" mcp_server\tests backend\tests
+  ```
+- **Live Local-Model Integration Tests** (requires running Ollama + `qwen2.5:3b` + `nomic-embed-text` + Docker lab):
+  ```powershell
+  .\.venv\Scripts\pytest.exe -v -c backend\pytest.ini -m "ollama_live" backend\tests
+  ```
+- **Frontend Typecheck, Unit Tests & Production Build**:
+  ```powershell
+  cd frontend
+  npm run typecheck
+  npm run test
+  npm run build
+  ```
+- **Browser End-to-End Test (Playwright)**:
+  ```powershell
+  .\.venv\Scripts\python.exe tests\e2e\test_browser_e2e.py
+  ```
 
 ## Documentation
 
-- [Architecture Overview](docs/architecture.md)
-- [API Documentation](docs/api.md)
-- [MCP Server Design](docs/mcp-design.md)
-- [Ollama Integration](docs/ollama-integration.md)
-- [LLM Tool Calling](docs/llm-tool-calling.md)
-- [RAG Design](docs/rag-design.md)
-- [Document Ingestion](docs/document-ingestion.md)
-- [Retrieval Evaluation](docs/retrieval-evaluation.md)
-- [Multi-Agent Architecture](docs/multi-agent-architecture.md)
-- [LangGraph Workflow](docs/langgraph-workflow.md)
-- [Agent Responsibilities](docs/agent-responsibilities.md)
-- [Graph Persistence](docs/graph-persistence.md)
-- [Agent Evaluation](docs/agent-evaluation.md)
-- [Remediation Architecture](docs/remediation-architecture.md)
-- [Human Approval Lifecycle](docs/human-approval.md)
-- [Action Execution Security](docs/action-execution-security.md)
-- [Post-Action Verification](docs/post-action-verification.md)
-- [Remediation Testing Matrix](docs/remediation-testing.md)
-- [Frontend Architecture](docs/frontend-architecture.md)
-- [Frontend Setup](docs/frontend-setup.md)
-- [UI Components](docs/ui-components.md)
-- [Setup & Environment Guide](docs/setup.md)
-- [Security & Threat Model](docs/security.md)
-- [Development Log](docs/dev-log.md)
+- [Architecture Overview](docs/architecture.md) | [Multi-Agent Architecture](docs/multi-agent-architecture.md) | [LangGraph Workflow](docs/langgraph-workflow.md)
+- [API Documentation](docs/api.md) | [MCP Design](docs/mcp-design.md) | [RAG Design](docs/rag-design.md)
+- [Human Approval](docs/human-approval.md) | [Action Execution Security](docs/action-execution-security.md) | [Post-Action Verification](docs/post-action-verification.md)
+- [Frontend Architecture](docs/frontend-architecture.md) | [Frontend Setup](docs/frontend-setup.md) | [UI Components](docs/ui-components.md)
+- [Security & Threat Model](docs/security.md) | [Performance Review](docs/performance-review.md) | [Demo Guide](docs/demo-guide.md) | [Development Log](docs/dev-log.md)
 
-## Known Limitations (Current Milestone)
+## Known Limitations & Security Boundaries
 
-- Phases 0–7 are complete (Docker lab, PostgreSQL/pgvector, FastAPI backend, read-only MCP server, Ollama `qwen2.5:3b` + `nomic-embed-text` RAG, LangGraph multi-agent orchestration, human-approved remediation, and Next.js dashboard). Phase 8 (final end-to-end integration, security audit, and repository polish) is next.
-- Local APIs bind to `127.0.0.1` as a single-user prototype without OAuth/RBAC; production deployment requires authentication and authorization before exposing approval endpoints.
+- **Single-User Local Prototype**: Services bind to `127.0.0.1` without OAuth/OIDC or multi-user RBAC. Do not expose publicly without adding authentication, RBAC, and TLS.
+- **CPU Inference Latency**: On CPU-only hardware, multi-agent `qwen2.5:3b` investigations take ~53–206 seconds; `nomic-embed-text` embeddings take <1.5 seconds.
+- **MVP Remediation Scope**: Only `restart_approved_service` on `django_app` (`opspilot-lab-django`) is permitted.
+- **Supported Document Formats**: `.md` and `.txt` (PDF ingestion is not yet enabled).

@@ -56,6 +56,10 @@ async def _run_background_investigation(
 ) -> None:
     db = SessionLocal()
     try:
+        inc = db.get(Incident, incident_id)
+        if inc is not None:
+            inc.status = "investigating"
+            db.commit()
         await orchestrator.investigate(
             question=question,
             db=db,

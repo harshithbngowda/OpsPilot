@@ -55,8 +55,8 @@ async def run_rca(
     max_retries: int = 1,
 ) -> dict[str, Any]:
     """Correlate specialist findings into a structured, evidence-backed RCA report."""
-    obs_text = json.dumps(state.get("observability_findings", []), ensure_ascii=False)[:2200]
-    know_text = json.dumps(state.get("knowledge_findings", []), ensure_ascii=False)[:1800]
+    obs_text = json.dumps(state.get("observability_findings", []), ensure_ascii=False)[:1400]
+    know_text = json.dumps(state.get("knowledge_findings", []), ensure_ascii=False)[:1000]
 
     messages: list[dict[str, Any]] = [
         {"role": "system", "content": RCA_PROMPT},
